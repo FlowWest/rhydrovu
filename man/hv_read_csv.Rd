@@ -24,7 +24,7 @@ diff-friendly alternative to \code{.rds}. \code{hv_write_csv()} writes \code{tim
 ISO 8601 UTC (\verb{2026-06-01T00:15:00Z}), missing values as empty fields, and
 LF line endings on every platform, so rewriting unchanged rows produces
 byte-identical lines. Rows are written in the order given; pair with
-\code{hv_append(order = "append")} to keep new readings at the bottom.
+\code{hv_append(order = "time")} to keep the file in time order.
 }
 \details{
 \code{hv_read_csv()} reads \code{location_id}, \code{parameter_id} and \code{unit_id} as
@@ -37,6 +37,6 @@ existing <- hv_read_csv("readings.csv")
 windows  <- hv_compute_windows(existing, locs, overlap_days = 2)
 new      <- hv_readings(con, windows$location_id,
                         windows$start_ts, windows$end_ts)
-hv_write_csv(hv_append(existing, new, order = "append"), "readings.csv")
+hv_write_csv(hv_append(existing, new, order = "time"), "readings.csv")
 }
 }

@@ -5,7 +5,7 @@
 #' ISO 8601 UTC (`2026-06-01T00:15:00Z`), missing values as empty fields, and
 #' LF line endings on every platform, so rewriting unchanged rows produces
 #' byte-identical lines. Rows are written in the order given; pair with
-#' `hv_append(order = "append")` to keep new readings at the bottom.
+#' `hv_append(order = "time")` to keep the file in time order.
 #'
 #' `hv_read_csv()` reads `location_id`, `parameter_id` and `unit_id` as
 #' character (they are API IDs, not numbers), `timestamp` as POSIXct in UTC
@@ -24,7 +24,7 @@
 #' windows  <- hv_compute_windows(existing, locs, overlap_days = 2)
 #' new      <- hv_readings(con, windows$location_id,
 #'                         windows$start_ts, windows$end_ts)
-#' hv_write_csv(hv_append(existing, new, order = "append"), "readings.csv")
+#' hv_write_csv(hv_append(existing, new, order = "time"), "readings.csv")
 #' }
 hv_read_csv <- function(file) {
   header <- names(readr::read_csv(file, n_max = 0L, progress = FALSE,

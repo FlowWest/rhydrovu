@@ -8,10 +8,11 @@
 #' Unlike [hv_validate_readings()], extra columns (e.g. location names or
 #' project-specific site metadata) are kept. `timestamp` is normalised to UTC.
 #'
-#' With `order = "append"`, rows already in `existing` keep their position
-#' (revised values are updated in place) and only readings not already stored
-#' are added, at the bottom, in time order. This keeps line-based diffs of a
-#' text file (e.g. one written by [hv_write_csv()]) to the rows that changed.
+#' With `order = "time"`, the result is sorted by `timestamp` first. When
+#' `existing` is already in that order, new readings land at the bottom, late
+#' readings slot in at their place in time and revised values change in place,
+#' so line-based diffs of a text file (e.g. one written by [hv_write_csv()])
+#' show only the rows that changed.
 #'
 #' @param existing Previously stored readings, or `NULL` if there are none.
 #' @param new Newly fetched readings, typically from [hv_readings()] (possibly
@@ -19,8 +20,7 @@
 #' @param unique_cols Columns identifying a single reading. Must be present
 #'   and non-`NA` in both inputs.
 #' @param order `"sorted"` (default) sorts the result by `unique_cols`;
-#'   `"append"` keeps the row order of `existing` and appends new readings,
-#'   sorted by `timestamp` and then `unique_cols`.
+#'   `"time"` sorts by `timestamp` and then the rest of `unique_cols`.
 #'
 #' @return A tibble of the combined readings, ordered as set by `order`.
 #' @export
@@ -35,7 +35,7 @@
 #' }
 hv_append <- function(existing, new,
                       unique_cols = c("location_id", "parameter_id", "timestamp"),
-                      order = c("sorted", "append")) {
+                      order = c("sorted", "time")) {
   order <- match.arg(order)
   check <- function(df, arg) {
     if (!is.data.frame(df)) {
@@ -61,20 +61,14 @@ hv_append <- function(existing, new,
   new <- check(new, "new")
   existing <- if (is.null(existing)) new[0L, ] else check(existing, "existing")
 
-  if (order == "append") {
-    # Align columns both ways so rows_upsert() replaces whole rows, as in the
-    # sorted path. Updated rows stay in place; inserts go to the bottom.
-    existing <- dplyr::bind_rows(existing, new[0L, ]) |>
-      dplyr::distinct(dplyr::across(dplyr::all_of(unique_cols)), .keep_all = TRUE)
-    new <- dplyr::bind_rows(existing[0L, ], new) |>
-      dplyr::distinct(dplyr::across(dplyr::all_of(unique_cols)), .keep_all = TRUE) |>
-      dplyr::arrange(dplyr::across(dplyr::all_of(
-        union(intersect("timestamp", unique_cols), unique_cols))))
-    return(tibble::as_tibble(dplyr::rows_upsert(existing, new, by = unique_cols)))
+  sort_cols <- if (order == "time") {
+    union(intersect("timestamp", unique_cols), unique_cols)
+  } else {
+    unique_cols
   }
 
   dplyr::bind_rows(new, existing) |>
     dplyr::distinct(dplyr::across(dplyr::all_of(unique_cols)), .keep_all = TRUE) |>
-    dplyr::arrange(dplyr::across(dplyr::all_of(unique_cols))) |>
+    dplyr::arrange(dplyr::across(dplyr::all_of(sort_cols))) |>
     tibble::as_tibble()
 }

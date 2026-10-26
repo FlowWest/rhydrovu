@@ -106,14 +106,14 @@ saveRDS(hv_append(existing, new), "readings.rds")
 ```
 
 For files kept under version control, `hv_write_csv()` / `hv_read_csv()` store
-readings as plain-text CSV, and `hv_append(order = "append")` keeps existing
-rows in place and adds new readings at the bottom, so each refresh shows up as
-a block of appended lines in the diff:
+readings as plain-text CSV, and `hv_append(order = "time")` keeps the file in
+time order, so each refresh mostly shows up as a block of lines added at the
+bottom of the diff (late readings are inserted at their place in time):
 
 ```r
 existing <- hv_read_csv("readings.csv")
 # ... compute windows and fetch `new` as above ...
-hv_write_csv(hv_append(existing, new, order = "append"), "readings.csv")
+hv_write_csv(hv_append(existing, new, order = "time"), "readings.csv")
 ```
 
 ### Database schema
