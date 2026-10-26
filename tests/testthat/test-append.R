@@ -52,3 +52,26 @@ test_that("hv_append validates its inputs", {
   bad <- ok; bad$location_id <- NA_character_
   expect_error(hv_append(bad, ok), regexp = "existing\\$location_id")
 })
+
+test_that("hv_append order = 'append' keeps existing rows in place", {
+  existing <- make_rdgs(c("2026-06-01 00:15", "2026-06-01 00:00", "2026-06-01 00:30"),
+                        c(2, 1, 3))
+  new <- dplyr::bind_rows(
+    make_rdgs(c("2026-06-01 00:45", "2026-06-01 00:30"), c(4, 30)),
+    make_rdgs("2026-06-01 00:15", 5, parm = "2")
+  )
+
+  out <- hv_append(existing, new, order = "append")
+  expect_equal(out$value, c(2, 1, 30, 5, 4))
+  expect_equal(out$parameter_id, c("1", "1", "1", "2", "1"))
+})
+
+test_that("hv_append order = 'append' handles NULL existing and extra columns", {
+  new <- make_rdgs(c("2026-06-01 00:15", "2026-06-01 00:00", "2026-06-01 00:00"),
+                   c(2, 1, 9))
+  expect_equal(hv_append(NULL, new, order = "append")$value, c(1, 2))
+
+  existing <- make_rdgs("2026-06-01 00:00", 1, name = "a")
+  out <- hv_append(existing, make_rdgs("2026-06-01 00:15", 2), order = "append")
+  expect_equal(out$name, c("a", NA))
+})

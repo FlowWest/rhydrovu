@@ -102,9 +102,18 @@ place of a DB connection, for file-based workflows:
 existing <- readRDS("readings.rds")
 windows  <- hv_compute_windows(existing, locs, overlap_days = 2)
 new      <- hv_readings(con, windows$location_id, windows$start_ts, windows$end_ts)
-saveRDS(dplyr::bind_rows(existing, new) |>
-          dplyr::distinct(location_id, parameter_id, timestamp, .keep_all = TRUE),
-        "readings.rds")
+saveRDS(hv_append(existing, new), "readings.rds")
+```
+
+For files kept under version control, `hv_write_csv()` / `hv_read_csv()` store
+readings as plain-text CSV, and `hv_append(order = "append")` keeps existing
+rows in place and adds new readings at the bottom, so each refresh shows up as
+a block of appended lines in the diff:
+
+```r
+existing <- hv_read_csv("readings.csv")
+# ... compute windows and fetch `new` as above ...
+hv_write_csv(hv_append(existing, new, order = "append"), "readings.csv")
 ```
 
 ### Database schema

@@ -7,7 +7,8 @@
 hv_append(
   existing,
   new,
-  unique_cols = c("location_id", "parameter_id", "timestamp")
+  unique_cols = c("location_id", "parameter_id", "timestamp"),
+  order = c("sorted", "append")
 )
 }
 \arguments{
@@ -18,9 +19,13 @@ with extra columns joined on).}
 
 \item{unique_cols}{Columns identifying a single reading. Must be present
 and non-\code{NA} in both inputs.}
+
+\item{order}{\code{"sorted"} (default) sorts the result by \code{unique_cols};
+\code{"append"} keeps the row order of \code{existing} and appends new readings,
+sorted by \code{timestamp} and then \code{unique_cols}.}
 }
 \value{
-A tibble of the combined readings, sorted by \code{unique_cols}.
+A tibble of the combined readings, ordered as set by \code{order}.
 }
 \description{
 File-based counterpart to \code{\link[=hv_sync]{hv_sync()}}: combines \code{new} with \code{existing},
@@ -31,6 +36,11 @@ revised upstream within an overlap window replace the stored ones.
 \details{
 Unlike \code{\link[=hv_validate_readings]{hv_validate_readings()}}, extra columns (e.g. location names or
 project-specific site metadata) are kept. \code{timestamp} is normalised to UTC.
+
+With \code{order = "append"}, rows already in \code{existing} keep their position
+(revised values are updated in place) and only readings not already stored
+are added, at the bottom, in time order. This keeps line-based diffs of a
+text file (e.g. one written by \code{\link[=hv_write_csv]{hv_write_csv()}}) to the rows that changed.
 }
 \examples{
 \dontrun{
