@@ -20,7 +20,9 @@ an explicit UTC offset are interpreted as UTC, \emph{not} local time.}
 }
 \value{
 A tibble with columns \code{location_id}, \code{parameter_id},
-\code{parameter_name}, \code{unit_id}, \code{timestamp} (POSIXct, UTC), \code{value}.
+\code{parameter_name}, \code{unit_id}, \code{timestamp} (POSIXct, UTC), \code{value}. A
+warning is given if any \code{parameter_id} has no known name (its
+\code{parameter_name} is then \code{NA}).
 }
 \description{
 Iterates over \code{location_ids}, fetching each location's readings between

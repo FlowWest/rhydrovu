@@ -109,14 +109,17 @@ test_that("stored factors are handed to the hooks and to hv_compute_windows as p
   expect_type(got$name, "character")
 })
 
-test_that("`except` columns stay factors in the stored file and the result", {
+test_that("`unfactor_except` columns stay factors when the stored file is loaded", {
   path <- file.path(withr::local_tempdir(), "readings.rds")
+  saveRDS(hv_factor_strings(rd("2026-06-01 00:00", 1)), path)
   mock_fetch(rd("2026-06-01 00:15", 2))
-  suppressMessages(hv_sync_file(fake_con(), path, locs))
-  out <- suppressMessages(
-    hv_sync_file(fake_con(), path, locs, unfactor_except = "category"))
-  expect_true(is.factor(out$category))
-  expect_type(out$name, "character")
+
+  got <- NULL
+  suppressMessages(hv_sync_file(
+    fake_con(), path, locs, unfactor_except = "category",
+    transform_existing = function(x) { got <<- x; x }))
+  expect_true(is.factor(got$category))
+  expect_type(got$name, "character")
 })
 
 test_that("transform_existing can drop stored rows before windows are computed", {
