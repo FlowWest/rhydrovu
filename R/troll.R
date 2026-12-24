@@ -1,4 +1,4 @@
-# Quality control for In-Situ Level TROLL transducer data (piezometers and stage
+# Quality control for In-Situ Rugged TROLL transducer data (piezometers and stage
 # gages): working out when the sensor was actually under water, removing the
 # spikes and dips caused by pulling a troll for a download, and suppressing the
 # daily groundwater cycle for display. The values are the ones used by the
