@@ -16,7 +16,9 @@
 #'   an explicit UTC offset are interpreted as UTC, *not* local time.
 #'
 #' @return A tibble with columns `location_id`, `parameter_id`,
-#'   `parameter_name`, `unit_id`, `timestamp` (POSIXct, UTC), `value`.
+#'   `parameter_name`, `unit_id`, `timestamp` (POSIXct, UTC), `value`. A
+#'   warning is given if any `parameter_id` has no known name (its
+#'   `parameter_name` is then `NA`).
 #' @export
 #'
 #' @examples
@@ -88,6 +90,14 @@ hv_readings <- function(con, location_ids, start, end) {
     dplyr::bind_rows()
 
   if (nrow(rows) == 0L) return(rows)
+
+  unknown <- unique(rows$parameter_id[is.na(rows$parameter_name)])
+  if (length(unknown) > 0L) {
+    warning("readings include parameter id(s) with no known name: ",
+            paste(unknown, collapse = ", "),
+            ". Their `parameter_name` is NA; try `hv_parameters(con, refresh = TRUE)`.",
+            call. = FALSE)
+  }
 
   rows |>
     dplyr::mutate(timestamp = as_utc(.data$timestamp)) |>
