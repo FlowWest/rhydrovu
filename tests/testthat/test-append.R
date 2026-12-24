@@ -76,3 +76,52 @@ test_that("hv_append order = 'time' leaves time-ordered input unchanged", {
   )
   expect_equal(hv_append(existing, existing[0L, ], order = "time"), existing)
 })
+
+# ---- behaviour the dashboards rely on ---------------------------------------
+
+test_that("hv_append is idempotent: appending the same readings again changes nothing", {
+  existing <- make_rdgs(c("2026-06-01 00:00", "2026-06-01 00:15"), c(1, 2))
+  once  <- hv_append(existing, existing)
+  twice <- hv_append(once, existing)
+  expect_equal(once, hv_append(NULL, existing))
+  expect_equal(twice, once)
+})
+
+test_that("hv_append with an empty `new` returns the existing rows", {
+  existing <- make_rdgs(c("2026-06-01 00:00", "2026-06-01 00:15"), c(1, 2))
+  expect_equal(hv_append(existing, existing[0L, ]), existing)
+})
+
+test_that("hv_append with a column only in `new` fills NA for the existing rows", {
+  existing <- make_rdgs("2026-06-01 00:00", 1)
+  new      <- make_rdgs("2026-06-01 00:15", 2, name = "a")
+  out <- hv_append(existing, new)
+  expect_equal(out$name, c(NA, "a"))
+})
+
+test_that("hv_append keeps a revised value from `new` when it overlaps existing readings", {
+  existing <- make_rdgs(c("2026-06-01 00:00", "2026-06-01 00:15", "2026-06-01 00:30"),
+                        c(1, 2, 3))
+  new <- make_rdgs(c("2026-06-01 00:15", "2026-06-01 00:30"), c(2.5, 3.5))
+  expect_equal(hv_append(existing, new)$value, c(1, 2.5, 3.5))
+})
+
+test_that("hv_append sorts the default output by the unique columns", {
+  existing <- dplyr::bind_rows(make_rdgs("2026-06-01 00:00", 1, loc = "b"),
+                               make_rdgs("2026-06-01 00:00", 2, loc = "a"))
+  expect_equal(hv_append(existing, existing[0L, ])$location_id, c("a", "b"))
+})
+
+test_that("hv_append returns a tibble even when given plain data frames", {
+  existing <- as.data.frame(make_rdgs("2026-06-01 00:00", 1))
+  expect_s3_class(hv_append(existing, existing), "tbl_df")
+})
+
+test_that("hv_append combines a factor column in `existing` with a character column in `new`", {
+  # The dashboards store text columns as factors (fast to read) and new fetches
+  # arrive as character. Pin the values; the column class is whatever dplyr gives.
+  existing <- make_rdgs("2026-06-01 00:00", 1, name = factor("a"))
+  new      <- make_rdgs("2026-06-01 00:15", 2, name = "b")
+  out <- hv_append(existing, new)
+  expect_equal(as.character(out$name), c("a", "b"))
+})
