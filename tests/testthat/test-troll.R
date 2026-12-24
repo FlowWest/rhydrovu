@@ -77,14 +77,14 @@ test_that("submerged_depth_ft returns depth over the sensor when wet and NA when
   x <- make_troll(c(rep(0, 100), rep(3, 200)))
   out <- submerged_depth_ft(x$timestamp, x$pressure_psi, x$baro_psi, z_baro_ft = 1330, z_trans_ft = 1330)
   expect_true(all(is.na(out[1:100])))
-  expect_equal(out[101:300], rep(3, 200), tolerance = 1e-6)
+  expect_equal(out[101:300], rep(3, 200), tolerance = 0.01)  # air zero is a density-grid mode (~0.0006 ft steps)
 })
 
 test_that("submerged_depth_ft masks a field-visit pressure plateau that returns, but not one that doesn't", {
   returns <- make_troll(c(rep(3, 60), rep(3 + 6.9, 20), rep(3, 60)))   # +3 psi step, back after 20 readings
   out <- submerged_depth_ft(returns$timestamp, returns$pressure_psi, returns$baro_psi, 1330, 1330)
   expect_true(all(is.na(out[61:80])))
-  expect_equal(out[c(1:60, 81:140)], rep(3, 120), tolerance = 1e-6)
+  expect_equal(out[c(1:60, 81:140)], rep(3, 120), tolerance = 0.01)
 
   stays <- make_troll(c(rep(3, 60), rep(3 + 6.9, 60)))                  # redeployed deeper, no return
   out2 <- submerged_depth_ft(stays$timestamp, stays$pressure_psi, stays$baro_psi, 1330, 1330)
