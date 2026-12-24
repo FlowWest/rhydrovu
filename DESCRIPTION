@@ -1,6 +1,6 @@
 Package: rhydrovu
 Title: HydroVu Public API Client
-Version: 0.1.0
+Version: 0.1.0.9000
 Authors@R: 
     person("Skyler", "Lewis", , "slewis@flowwest.com", role = c("aut", "cre"))
 Description: A connection-oriented R client for the HydroVu public REST API.
