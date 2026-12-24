@@ -93,3 +93,59 @@ test_that("hv_compute_windows accepts a data frame of existing readings", {
   fresh <- out$start_ts[out$location_id == "loc2"]
   expect_lt(abs(as.numeric(fresh - (now - lubridate::days(14)), units = "secs")), 5)
 })
+
+# ---- edge cases: no existing data, overlap windows -------------------------
+
+within_secs <- function(x, y, secs = 5) abs(as.numeric(x - y, units = "secs")) < secs
+
+test_that("hv_compute_windows gives a location the fresh window when it has no existing data", {
+  now <- lubridate::with_tz(Sys.time(), "UTC")
+  empty <- tibble::tibble(location_id = character(),
+                          timestamp = as.POSIXct(character(), tz = "UTC"))
+  other <- tibble::tibble(location_id = "other",
+                          timestamp = as.POSIXct("2026-06-01", tz = "UTC"))
+  for (src in list(empty, other)) {
+    out <- hv_compute_windows(src, make_locs(), overlap_days = 2, fresh_start_days = 7)
+    expect_true(all(within_secs(out$start_ts, now - lubridate::days(7))))
+  }
+})
+
+test_that("hv_compute_windows supports a zero overlap", {
+  readings <- tibble::tibble(location_id = "loc1",
+                             timestamp = as.POSIXct("2026-06-01 12:00", tz = "UTC"))
+  out <- hv_compute_windows(readings, make_locs("loc1"), overlap_days = 0)
+  expect_equal(out$start_ts, as.POSIXct("2026-06-01 12:00", tz = "UTC"))
+})
+
+test_that("hv_compute_windows uses each location's own latest reading", {
+  readings <- tibble::tibble(
+    location_id = c("loc1", "loc1", "loc2"),
+    timestamp = as.POSIXct(c("2026-06-01", "2026-06-03", "2026-05-20"), tz = "UTC"))
+  out <- hv_compute_windows(readings, make_locs(), overlap_days = 1)
+  expect_equal(out$start_ts,
+               as.POSIXct(c("2026-06-02", "2026-05-19"), tz = "UTC"))
+})
+
+test_that("hv_compute_windows returns UTC times with end_ts at or after start_ts", {
+  readings <- tibble::tibble(location_id = "loc1",
+                             timestamp = as.POSIXct("2026-06-01", tz = "UTC"))
+  out <- hv_compute_windows(readings, make_locs(), overlap_days = 2)
+  expect_equal(attr(out$start_ts, "tzone"), "UTC")
+  expect_equal(attr(out$end_ts, "tzone"), "UTC")
+  expect_true(all(out$end_ts >= out$start_ts))
+})
+
+test_that("hv_compute_windows keeps the other columns and row order of locations", {
+  locs <- tibble::tibble(location_id = c("b", "a"), name = c("B", "A"), site = c(2, 1))
+  out <- hv_compute_windows(NULL, locs, start_fresh = TRUE)
+  expect_equal(out$location_id, c("b", "a"))
+  expect_equal(out$site, c(2, 1))
+})
+
+test_that("hv_compute_windows ignores NA timestamps in a data frame source", {
+  readings <- tibble::tibble(
+    location_id = c("loc1", "loc1"),
+    timestamp = as.POSIXct(c("2026-06-01", NA), tz = "UTC"))
+  out <- hv_compute_windows(readings, make_locs("loc1"), overlap_days = 1)
+  expect_equal(out$start_ts, as.POSIXct("2026-05-31", tz = "UTC"))
+})
